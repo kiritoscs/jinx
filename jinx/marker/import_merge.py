@@ -102,33 +102,20 @@ def ensure_translation_import(source: str, default_func: DjangoTranslationFunc) 
     if not lines:
         return import_line + source
 
-    insert_at = 0
-    while insert_at < len(lines) and (
-        lines[insert_at].startswith("#!")
-        or (lines[insert_at].startswith("#") and "coding" in lines[insert_at])
-    ):
-        insert_at += 1
-    try:
-        mod = ast.parse(source)
-        if (
-            mod.body
-            and isinstance(mod.body[0], ast.Expr)
-            and isinstance(mod.body[0].value, ast.Constant)
-            and isinstance(mod.body[0].value.value, str)
-        ):
-            end = mod.body[0].end_lineno or 1
-            insert_at = max(insert_at, end)
-    except SyntaxError:
-        pass
-
-    idx = insert_at
-    while idx < len(lines) and lines[idx].lstrip().startswith("from __future__"):
+    # Keep the file header (shebang, encoding, license and blank lines) intact.
+    idx = 0
+    while idx < len(lines) and (not lines[idx].strip() or lines[idx].lstrip().startswith("#")):
         idx += 1
-    while idx < len(lines):
-        stripped = lines[idx].lstrip()
-        if stripped.startswith("import ") or stripped.startswith("from "):
-            idx += 1
-            continue
-        break
+
+    # Follow complete statements so we never split a multiline import or
+    # insert before a __future__ import separated by comments or blank lines.
+    for pos, stmt in enumerate(tree.body):
+        is_docstring = pos == 0 and ast.get_docstring(tree, clean=False) is not None
+        if not is_docstring and not isinstance(stmt, (ast.Import, ast.ImportFrom)):
+            break
+        idx = stmt.end_lineno or stmt.lineno
+
+    if idx == len(lines) and not source.endswith(("\n", "\r")):
+        import_line = "\n" + import_line.rstrip("\n")
     lines.insert(idx, import_line)
     return "".join(lines)

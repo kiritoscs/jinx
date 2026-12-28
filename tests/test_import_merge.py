@@ -25,6 +25,33 @@ def test_no_change_when_alias_present() -> None:
     assert ensure_translation_import(src, default) is None
 
 
+def test_insert_after_license_header(clean_config) -> None:
+    header = "#!/usr/bin/env python\n# coding: utf-8\n# Copyright 2023\n# SPDX-License-Identifier: MIT\n\n"
+    src = header + 'msg = _("你好")\n'
+    default = DjangoTranslationFunc.from_config()
+    out = ensure_translation_import(src, default)
+    assert out == header + default.import_path + "\n" + 'msg = _("你好")\n'
+
+
+def test_insert_after_license_docstring_and_imports(clean_config) -> None:
+    prefix = (
+        "# Licensed under the MIT License\n"
+        '"""Module documentation."""\n\n'
+        "from __future__ import annotations\n"
+        "from pathlib import (\n    Path,\n)\n"
+    )
+    default = DjangoTranslationFunc.from_config()
+    out = ensure_translation_import(prefix + 'msg = _("你好")\n', default)
+    assert out == prefix + default.import_path + "\n" + 'msg = _("你好")\n'
+    compile(out, "example.py", "exec")
+
+
+def test_license_without_trailing_newline(clean_config) -> None:
+    src = "# SPDX-License-Identifier: MIT"
+    default = DjangoTranslationFunc.from_config()
+    assert ensure_translation_import(src, default) == src + "\n" + default.import_path
+
+
 def test_file_marker_merges_import(clean_config, tmp_path: Path) -> None:
     src = tmp_path / "a.py"
     src.write_text(
