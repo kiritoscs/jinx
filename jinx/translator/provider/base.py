@@ -5,6 +5,7 @@ from __future__ import annotations
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
 
+from jinx.common.config import config_util
 from jinx.common.constants import MAX_CONCURRENT_REQUEST
 from jinx.common.prompt import Prompt
 
@@ -84,6 +85,13 @@ class TranslatorBase:
 
     def pre_translate(self, content: str) -> MatchResult:
         return match_official_dict(self._official_dict, content)
+
+    @staticmethod
+    def _format_translation(text: str) -> str:
+        """Apply formatting to machine translations only, after dictionary lookup."""
+        if config_util.get("translator.capitalize_first", False) is True:
+            return text[:1].upper() + text[1:]
+        return text
 
     def translate_once(self, content: str) -> str:
         raise NotImplementedError

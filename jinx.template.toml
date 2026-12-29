@@ -64,6 +64,8 @@ not_endswith = ["\"\"\"", "'''"]
 [translator]
 provider = "google_api"
 mode = "update"
+# Uppercase only the first character of machine translations
+capitalize_first = false
 
 [translator.google]
 retries = 3

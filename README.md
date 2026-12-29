@@ -122,6 +122,8 @@ Modes (`-m`):
 
 Providers: `google_api` (default, free web endpoint, rate-limited), `youdao_client` (API key required).
 
+Set `capitalize_first = true` under `[translator]` in `jinx.toml` to uppercase the first character of machine translations (off by default). For example, `open API for {userName}` becomes `Open API for {userName}`. Leading placeholders and exact dictionary matches are left unchanged.
+
 ### 4. Export for review
 
 ```bash

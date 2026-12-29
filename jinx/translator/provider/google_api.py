@@ -60,7 +60,7 @@ class GoogleAPI(TranslatorBase):
                         n=attempt,
                     )
                 else:
-                    return html.unescape(result[0])
+                    return self._format_translation(html.unescape(result[0]))
             except requests.RequestException as e:
                 last_error = e
                 Prompt.warning(
