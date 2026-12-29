@@ -106,3 +106,30 @@ def test_resolve_locale_directory(tmp_path: Path) -> None:
         assert tool.po_file.po_file_path == str(po_path)
         tool.handle()
     assert polib.pofile(str(po_path))[0].msgstr == "Hi"
+
+
+@pytest.mark.parametrize("provider,method", [("google_api", "get"), ("youdao_client", "post")])
+@pytest.mark.parametrize(
+    "setting,translation,expected",
+    [
+        ("", "open API", "open API"),
+        ("capitalize_first = true", "open API for {userName}", "Open API for {userName}"),
+        ("capitalize_first = true", "%(name)s {name} %s", "%(name)s {name} %s"),
+    ],
+)
+def test_capitalize_first_machine_translations(tmp_path, provider, method, setting, translation, expected):
+    cfg = tmp_path / "jinx.toml"
+    cfg.write_text(f'[translator]\nprovider = "{provider}"\n{setting}\n', encoding="utf-8")
+    init_config(cfg)
+    po_path = write_po(tmp_path / "django.po", [("机器", ""), ("词典", ""), ("已有", "eBay")])
+    dict_path = tmp_path / "dict.json"
+    dict_path.write_text(json.dumps({"词典": "iPhone"}), encoding="utf-8")
+
+    with patch(f"requests.{method}") as request:
+        request.return_value.text = f'<div class="t0">{translation}</div>'
+        request.return_value.json.return_value = {"translation": [translation]}
+        TranslatorTool(locale_path=str(po_path), official_dict_path=str(dict_path)).handle()
+        request.assert_called_once()
+
+    entries = {e.msgid: e.msgstr for e in polib.pofile(str(po_path))}
+    assert entries == {"机器": expected, "词典": "iPhone", "已有": "eBay"}

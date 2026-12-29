@@ -83,4 +83,4 @@ class YoudaoClient(TranslatorBase):
             return ""
         if not result_list:
             return ""
-        return result_list[0]
+        return self._format_translation(result_list[0])
